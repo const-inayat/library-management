@@ -100,6 +100,7 @@
                     <url>jdbc:mysql://localhost:3306/library?createDatabaseIfNotExist=true</url>
                     <user>root</user>
                     <password>Inu.Champ04-DB</password>
+                    <cleanDisabled>false</cleanDisabled>
                 </configuration>
             </plugin>
             <plugin>

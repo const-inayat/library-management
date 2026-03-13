@@ -6,9 +6,8 @@ CREATE TABLE books
     isbn VARCHAR(50) NOT NULL UNIQUE,
     total_copies INT NOT NULL,
     available_copies INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ON UPDATE CURRENT_TIMESTAMP,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
 
     CHECK ( total_copies >= 0 ),
     CHECK ( available_copies >= 0 ),
