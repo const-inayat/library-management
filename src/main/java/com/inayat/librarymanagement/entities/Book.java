@@ -16,7 +16,7 @@ public class Book {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
-    private long id;
+    private Long id;
 
     @Column(name = "title")
     private String title;
@@ -28,10 +28,10 @@ public class Book {
     private String isbn;
 
     @Column(name = "total_copies")
-    private int totalCopies;
+    private Integer totalCopies;
 
     @Column(name = "available_copies")
-    private int availableCopies;
+    private Integer availableCopies;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
