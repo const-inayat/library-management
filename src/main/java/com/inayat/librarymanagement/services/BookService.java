@@ -9,6 +9,7 @@ import com.inayat.librarymanagement.mappers.BookMapper;
 import com.inayat.librarymanagement.repositories.BookRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -18,23 +19,20 @@ public class BookService {
     private final BookMapper bookMapper;
     private final BookRepository bookRepository;
 
-    public ApiResponse<BookDto> addBook(CreateBookRequest request){
-        if(bookRepository.existsByIsbn(request.isbn())){
-            throw new IllegalStateException("Book with ISBN already exists");
-        }
-
+    @Transactional
+    public ApiResponse<BookDto> addBook(CreateBookRequest request) {
         var book = bookMapper.toBook(request);
 
         book.setAvailableCopies(request.totalCopies());
 
-        var savedBook  = bookRepository.save(book);
+        var savedBook = bookRepository.save(book);
 
         var data = bookMapper.toBookRecord(savedBook);
 
         return new ApiResponse<>(true, "Books added to library successfully.", data);
     }
 
-    public ApiResponse<List<BookDto>> getAllBooks(){
+    public ApiResponse<List<BookDto>> getAllBooks() {
         var books = bookRepository.findAll();
 
         var bookRecords = books.stream()
@@ -44,25 +42,42 @@ public class BookService {
         return new ApiResponse<>(true, "Fetched all books successfully.", bookRecords);
     }
 
-    public  ApiResponse<BookDto> getBookById(Long id){
+    public ApiResponse<BookDto> getBookById(Long id) {
         var book = bookRepository.findById(id).orElseThrow(BookNotFoundException::new);
 
-        return new ApiResponse<>(true, "Book found successfully.", bookMapper.toBookRecord(book));
+        return new ApiResponse<>(
+                true,
+                "Book found successfully.",
+                bookMapper.toBookRecord(book));
     }
 
-    public ApiResponse<BookDto> updateBookById(Long id, UpdateBookRequest request){
+    @Transactional
+    public ApiResponse<BookDto> updateBookById(Long id, UpdateBookRequest request) {
         var book = bookRepository.findById(id).orElseThrow(BookNotFoundException::new);
 
-        bookMapper.updateBook(request,book);
+        int borrowedCopies = request.totalCopies() - book.getAvailableCopies();
+
+        if (request.totalCopies() < borrowedCopies) {
+            throw new IllegalStateException(
+                    "Total copies cannot be less than borrowed copies"
+            );
+        }
+
+        bookMapper.updateBook(request, book);
+        book.setAvailableCopies(request.totalCopies() - borrowedCopies);
+
         var savedBook = bookRepository.save(book);
 
-        return new ApiResponse<>(true, "Book updated successfully.", bookMapper.toBookRecord(savedBook));
+        return new ApiResponse<>(
+                true,
+                "Book updated successfully.",
+                bookMapper.toBookRecord(savedBook)
+        );
     }
 
-    public ApiResponse<Void> deleteBookById(Long id){
+    @Transactional
+    public void deleteBookById(Long id) {
         var book = bookRepository.findById(id).orElseThrow(BookNotFoundException::new);
         bookRepository.delete(book);
-
-        return new ApiResponse<>(true, "Book deleted successfully.", null);
     }
 }

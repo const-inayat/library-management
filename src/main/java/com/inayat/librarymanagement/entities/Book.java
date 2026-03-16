@@ -24,7 +24,7 @@ public class Book {
     @Column(name = "author")
     private String author;
 
-    @Column(name = "isbn")
+    @Column(name = "isbn", unique = true)
     private String isbn;
 
     @Column(name = "total_copies")

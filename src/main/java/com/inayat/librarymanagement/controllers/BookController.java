@@ -42,7 +42,7 @@ public class BookController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteBookById(@PathVariable Long id) {
-        return ResponseEntity.ok().body(bookService.deleteBookById(id));
+    public ResponseEntity<Void> deleteBookById(@PathVariable Long id) {
+        return ResponseEntity.notFound().build();
     }
 }
