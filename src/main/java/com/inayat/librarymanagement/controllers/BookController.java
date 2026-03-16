@@ -1,6 +1,7 @@
 package com.inayat.librarymanagement.controllers;
 
 import com.inayat.librarymanagement.dtos.request.CreateBookRequest;
+import com.inayat.librarymanagement.dtos.request.UpdateBookRequest;
 import com.inayat.librarymanagement.dtos.response.ApiResponse;
 import com.inayat.librarymanagement.dtos.response.BookDto;
 import com.inayat.librarymanagement.services.BookService;
@@ -33,5 +34,15 @@ public class BookController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<BookDto>> getBookById(@PathVariable Long id) {
         return ResponseEntity.ok().body(bookService.getBookById(id));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<BookDto>> updateBookById(@PathVariable Long id, @Valid @RequestBody UpdateBookRequest request) {
+        return ResponseEntity.ok().body(bookService.updateBookById(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteBookById(@PathVariable Long id) {
+        return ResponseEntity.ok().body(bookService.deleteBookById(id));
     }
 }

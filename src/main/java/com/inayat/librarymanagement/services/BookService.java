@@ -1,6 +1,7 @@
 package com.inayat.librarymanagement.services;
 
 import com.inayat.librarymanagement.dtos.request.CreateBookRequest;
+import com.inayat.librarymanagement.dtos.request.UpdateBookRequest;
 import com.inayat.librarymanagement.dtos.response.ApiResponse;
 import com.inayat.librarymanagement.dtos.response.BookDto;
 import com.inayat.librarymanagement.exceptions.BookNotFoundException;
@@ -18,13 +19,13 @@ public class BookService {
     private final BookRepository bookRepository;
 
     public ApiResponse<BookDto> addBook(CreateBookRequest request){
-        if(bookRepository.existsByIsbn(request.getIsbn())){
+        if(bookRepository.existsByIsbn(request.isbn())){
             throw new IllegalStateException("Book with ISBN already exists");
         }
 
         var book = bookMapper.toBook(request);
 
-        book.setAvailableCopies(request.getTotalCopies());
+        book.setAvailableCopies(request.totalCopies());
 
         var savedBook  = bookRepository.save(book);
 
@@ -47,5 +48,21 @@ public class BookService {
         var book = bookRepository.findById(id).orElseThrow(BookNotFoundException::new);
 
         return new ApiResponse<>(true, "Book found successfully.", bookMapper.toBookRecord(book));
+    }
+
+    public ApiResponse<BookDto> updateBookById(Long id, UpdateBookRequest request){
+        var book = bookRepository.findById(id).orElseThrow(BookNotFoundException::new);
+
+        bookMapper.updateBook(request,book);
+        var savedBook = bookRepository.save(book);
+
+        return new ApiResponse<>(true, "Book updated successfully.", bookMapper.toBookRecord(savedBook));
+    }
+
+    public ApiResponse<Void> deleteBookById(Long id){
+        var book = bookRepository.findById(id).orElseThrow(BookNotFoundException::new);
+        bookRepository.delete(book);
+
+        return new ApiResponse<>(true, "Book deleted successfully.", null);
     }
 }
