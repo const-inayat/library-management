@@ -60,4 +60,11 @@ public class GlobalExceptionHandler {
                 new ApiResponse<>(false, "Book Not Found", null)
         );
     }
+
+    @ExceptionHandler(MemberNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMemberNotFoundException() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(
+                new ApiResponse<>(false, "Member not found.", null)
+        );
+    }
 }
