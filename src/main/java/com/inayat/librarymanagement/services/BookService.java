@@ -1,17 +1,24 @@
 package com.inayat.librarymanagement.services;
 
+import com.inayat.librarymanagement.dtos.request.BookFilterDto;
 import com.inayat.librarymanagement.dtos.request.CreateBookRequest;
 import com.inayat.librarymanagement.dtos.request.UpdateBookRequest;
 import com.inayat.librarymanagement.dtos.response.ApiResponse;
 import com.inayat.librarymanagement.dtos.response.BookDto;
+import com.inayat.librarymanagement.entities.Book;
 import com.inayat.librarymanagement.exceptions.BookNotFoundException;
 import com.inayat.librarymanagement.mappers.BookMapper;
 import com.inayat.librarymanagement.repositories.BookRepository;
+import com.inayat.librarymanagement.specification.BookSpec;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -32,8 +39,24 @@ public class BookService {
         return new ApiResponse<>(true, "Books added to library successfully.", data);
     }
 
-    public ApiResponse<List<BookDto>> getAllBooks() {
-        var books = bookRepository.findAll();
+    public ApiResponse<List<BookDto>> getAllBooks(int page, int size, BookFilterDto filter, String sortBy) {
+        if (!Set.of("title", "author").contains(sortBy)) {
+            sortBy = "createdAt";
+        }
+
+        PageRequest pageRequest = PageRequest.of(page, size,  Sort.by(sortBy));
+
+        Specification<Book> spec = Specification.where((root, query, cb) -> cb.conjunction());
+
+        if (filter.title() != null) {
+            spec = spec.and(BookSpec.hasTitle(filter.title()));
+        }
+
+        if (filter.author() != null) {
+            spec = spec.and(BookSpec.hasAuthor(filter.author()));
+        }
+
+        var books = bookRepository.findAll(spec, pageRequest);
 
         var bookRecords = books.stream()
                 .map(bookMapper::toBookRecord)

@@ -1,5 +1,6 @@
 package com.inayat.librarymanagement.controllers;
 
+import com.inayat.librarymanagement.dtos.request.BookFilterDto;
 import com.inayat.librarymanagement.dtos.request.CreateBookRequest;
 import com.inayat.librarymanagement.dtos.request.UpdateBookRequest;
 import com.inayat.librarymanagement.dtos.response.ApiResponse;
@@ -27,8 +28,13 @@ public class BookController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<BookDto>>> getAllBooks() {
-        return ResponseEntity.ok().body(bookService.getAllBooks());
+    public ResponseEntity<ApiResponse<List<BookDto>>> getAllBooks(
+            @RequestParam int page,
+            @RequestParam int size,
+            BookFilterDto filter,
+            @RequestParam(required = false, name = "sort", defaultValue = "") String sortBy
+    ) {
+        return ResponseEntity.ok().body(bookService.getAllBooks(page, size, filter,  sortBy));
     }
 
     @GetMapping("/{id}")
