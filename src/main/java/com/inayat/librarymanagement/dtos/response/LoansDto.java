@@ -6,8 +6,8 @@ import java.time.LocalDateTime;
 
 public record LoansDto (
         Long id,
-        BookDto book,
-        MemberDto member,
+        Long bookId,
+        Long memberId,
         LocalDateTime borrowDate,
         LocalDateTime dueDate,
         LocalDateTime returnedDate,

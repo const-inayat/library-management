@@ -9,17 +9,21 @@ import com.inayat.librarymanagement.entities.Status;
 import com.inayat.librarymanagement.exceptions.BookNotFoundException;
 import com.inayat.librarymanagement.exceptions.LoanNotFoundException;
 import com.inayat.librarymanagement.exceptions.MemberNotFoundException;
+import com.inayat.librarymanagement.filters.LoanFilter;
 import com.inayat.librarymanagement.mappers.LoanMapper;
 import com.inayat.librarymanagement.repositories.BookLoanRepository;
 import com.inayat.librarymanagement.repositories.BookRepository;
 import com.inayat.librarymanagement.repositories.MemberRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +31,6 @@ public class BookLoanService {
     private final BookRepository bookRepository;
     private final MemberRepository memberRepository;
     private final BookLoanRepository loanRepository;
-    private final LoanMapper loanMapper;
 
     @Transactional
     public ApiResponse<BorrowResponse> loanBook(Long bookId, Long memberId) {
@@ -75,12 +78,18 @@ public class BookLoanService {
        return new ApiResponse<>(true, "Booked returned successfully", returnResponse);
     }
 
-    public ApiResponse<List<LoansDto>> getAllLoans(
+    public ApiResponse<List<LoansDto>> getAllLoans() {
+        var sortBy = Set.of();
 
-    ){
+
+//        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
+
         var loans = loanRepository.findAll();
 
-        var loansDto = loans.stream().map(loanMapper::toDto).toList();
+        var loansDto = new ArrayList<LoansDto>();
+        loans.forEach(loan ->{
+            loansDto.add(LoanMapper.toDto(loan));
+        });
 
         return new ApiResponse<>(true, "Book Loans", loansDto);
     }
