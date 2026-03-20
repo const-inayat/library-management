@@ -5,7 +5,6 @@ public record BookDto(
         String title,
         String author,
         String isbn,
-        Integer totalCopies,
         Integer availableCopies
 ) {
 }
