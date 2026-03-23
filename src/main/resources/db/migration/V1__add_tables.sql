@@ -33,7 +33,7 @@ CREATE TABLE book_loans
     book_id BIGINT NOT NULL,
     member_id BIGINT NOT NULL,
     borrow_date TIMESTAMP NOT NULL,
-    due_date TIMESTAMP NOT NULL,
+    due_date DATE NOT NULL,
     returned_date TIMESTAMP NULL,
     status VARCHAR(50) NOT NULL,
 
