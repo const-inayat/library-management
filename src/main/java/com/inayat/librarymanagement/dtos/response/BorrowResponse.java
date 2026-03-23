@@ -1,10 +1,10 @@
 package com.inayat.librarymanagement.dtos.response;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public record BorrowResponse(
         Long loanId,
-        LocalDateTime dueDate,
+        LocalDate dueDate,
         Integer availableCopies
 ) {
 }

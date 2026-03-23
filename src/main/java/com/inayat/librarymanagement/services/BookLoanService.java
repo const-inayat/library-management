@@ -1,9 +1,6 @@
 package com.inayat.librarymanagement.services;
 
-import com.inayat.librarymanagement.dtos.response.ApiResponse;
-import com.inayat.librarymanagement.dtos.response.BorrowResponse;
-import com.inayat.librarymanagement.dtos.response.LoansDto;
-import com.inayat.librarymanagement.dtos.response.ReturnResponse;
+import com.inayat.librarymanagement.dtos.response.*;
 import com.inayat.librarymanagement.entities.BookLoan;
 import com.inayat.librarymanagement.entities.Status;
 import com.inayat.librarymanagement.exceptions.BookNotFoundException;
@@ -11,18 +8,20 @@ import com.inayat.librarymanagement.exceptions.LoanNotFoundException;
 import com.inayat.librarymanagement.exceptions.MemberNotFoundException;
 import com.inayat.librarymanagement.filters.LoanFilter;
 import com.inayat.librarymanagement.mappers.LoanMapper;
+import com.inayat.librarymanagement.mappers.PageMapper;
 import com.inayat.librarymanagement.repositories.BookLoanRepository;
 import com.inayat.librarymanagement.repositories.BookRepository;
 import com.inayat.librarymanagement.repositories.MemberRepository;
+import com.inayat.librarymanagement.specification.LoanSpec;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 
 @Service
@@ -33,13 +32,20 @@ public class BookLoanService {
     private final BookLoanRepository loanRepository;
 
     @Transactional
-    public ApiResponse<BorrowResponse> loanBook(Long bookId, Long memberId) {
+    public ApiResponse<BorrowResponse> borrow(Long bookId, Long memberId) {
         var book = bookRepository.findByIdForUpdate(bookId).orElseThrow(BookNotFoundException::new);
 
         var member = memberRepository.findById(memberId).orElseThrow(MemberNotFoundException::new);
 
+        if (!member.isActive())
+            throw new IllegalStateException("Member is inactive.");
+
+        if (loanRepository.existsByBookAndMemberAndReturnedDateIsNull(book, member)) {
+            throw new IllegalStateException("You already borrowed this book. Please return the book to borrow again.");
+        }
+
         if (book.getAvailableCopies() <= 0){
-            throw new IllegalStateException("No copies available");
+            throw new IllegalStateException("No copies available at the moment.");
         }
 
         book.setAvailableCopies(book.getAvailableCopies() - 1);
@@ -47,13 +53,13 @@ public class BookLoanService {
         var loan = new BookLoan();
         loan.setBook(book);
         loan.setMember(member);
-        loan.setDueDate(LocalDateTime.now().plusDays(14));
+        loan.setDueDate(LocalDate.now().plusDays(14));
         loan.setStatus(Status.BORROWED);
         loanRepository.save(loan);
 
-        var borrowedBook = new BorrowResponse(loan.getId(), loan.getDueDate(), book.getAvailableCopies());
+        var borrowResponse = new BorrowResponse(loan.getId(), loan.getDueDate(), book.getAvailableCopies());
 
-        return new ApiResponse<>(true, "Book Loan Successful", borrowedBook);
+        return new ApiResponse<>(true, "Book Loan Successful", borrowResponse);
     }
 
     @Transactional
@@ -68,6 +74,7 @@ public class BookLoanService {
 
        loan.setReturnedDate(LocalDateTime.now());
        loan.setStatus(Status.RETURNED);
+       loanRepository.save(loan);
 
        var returnResponse = new ReturnResponse(
                loanId,
@@ -78,20 +85,32 @@ public class BookLoanService {
        return new ApiResponse<>(true, "Booked returned successfully", returnResponse);
     }
 
-    public ApiResponse<List<LoansDto>> getAllLoans() {
-        var sortBy = Set.of();
+    public ApiResponse<PagedResponse<LoansDto>> getAllLoans(int page, int size, LoanFilter loanFilter, String  sort) {
+        var sortBy = Set.of("borrowDate", "returnedDate", "status", "dueDate");
+        if (sort == null || sort.isEmpty() || !sortBy.contains(sort))
+            sort = "id";
 
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sort));
 
-//        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sortBy));
+        Specification<BookLoan> specs = Specification.where((root, cq, cb) -> cb.conjunction());
 
-        var loans = loanRepository.findAll();
+        if (loanFilter.status() != null)
+            specs = specs.and(LoanSpec.hasStatus(loanFilter.status()));
 
-        var loansDto = new ArrayList<LoansDto>();
-        loans.forEach(loan ->{
-            loansDto.add(LoanMapper.toDto(loan));
-        });
+        if (loanFilter.memberId() != null)
+            specs = specs.and(LoanSpec.hasMemberId(loanFilter.memberId()));
 
-        return new ApiResponse<>(true, "Book Loans", loansDto);
+        if(loanFilter.dueDate() != null)
+            specs = specs.and(LoanSpec.hasDueDate(loanFilter.dueDate()));
+
+        if(Boolean.TRUE.equals(loanFilter.overdue()))
+            specs = specs.and(LoanSpec.isOverDue());
+
+        var loans = loanRepository.findAll(specs, pageRequest);
+
+        var pagedResponse = PageMapper.mapper(loans.map(LoanMapper::toDto));
+
+        return new ApiResponse<>(true, "Book Loans", pagedResponse);
     }
 
 }

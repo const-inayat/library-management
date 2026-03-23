@@ -1,10 +1,9 @@
 package com.inayat.librarymanagement.controllers;
 
-import com.inayat.librarymanagement.dtos.response.ApiResponse;
-import com.inayat.librarymanagement.dtos.response.BorrowResponse;
-import com.inayat.librarymanagement.dtos.response.LoansDto;
-import com.inayat.librarymanagement.dtos.response.ReturnResponse;
+import com.inayat.librarymanagement.dtos.request.BorrowRequest;
+import com.inayat.librarymanagement.dtos.response.*;
 import com.inayat.librarymanagement.exceptions.LoanNotFoundException;
+import com.inayat.librarymanagement.filters.LoanFilter;
 import com.inayat.librarymanagement.services.BookLoanService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -19,14 +18,11 @@ import java.util.List;
 public class BookLoanController {
     private final BookLoanService bookLoanService;
 
-    @PostMapping("/{bookId}/borrow/{memberId}")
-    public ResponseEntity<ApiResponse<BorrowResponse>> bookLoan(
-            @PathVariable Long bookId,
-            @PathVariable Long memberId
-    ) {
-        var bookLoaned = bookLoanService.loanBook(bookId, memberId);
+    @PostMapping
+    public ResponseEntity<ApiResponse<BorrowResponse>> borrow(@RequestBody BorrowRequest request) {
+        var borrowResponse = bookLoanService.borrow(request.bookId(), request.memberId());
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(bookLoaned);
+        return ResponseEntity.status(HttpStatus.CREATED).body(borrowResponse);
     }
 
     @PostMapping("/{loanId}/return")
@@ -39,8 +35,13 @@ public class BookLoanController {
     }
 
     @GetMapping
-    public ApiResponse<List<LoansDto>> getAllLoans(){
-        return bookLoanService.getAllLoans();
+    public ApiResponse<PagedResponse<LoansDto>> getAllLoans(
+            @RequestParam int page,
+            @RequestParam int size,
+            LoanFilter loanFilter,
+            @RequestParam(required = false) String sort
+    ){
+        return bookLoanService.getAllLoans(page,  size, loanFilter, sort);
     }
 
     @ExceptionHandler(LoanNotFoundException.class)

@@ -5,6 +5,7 @@ import com.inayat.librarymanagement.dtos.request.CreateBookRequest;
 import com.inayat.librarymanagement.dtos.request.UpdateBookRequest;
 import com.inayat.librarymanagement.dtos.response.ApiResponse;
 import com.inayat.librarymanagement.dtos.response.BookDto;
+import com.inayat.librarymanagement.dtos.response.PagedResponse;
 import com.inayat.librarymanagement.services.BookService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,7 @@ public class BookController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<BookDto>>> getAllBooks(
+    public ResponseEntity<ApiResponse<PagedResponse<BookDto>>> getAllBooks(
             @RequestParam int page,
             @RequestParam int size,
             BookFilterDto filter,

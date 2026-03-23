@@ -5,9 +5,11 @@ import com.inayat.librarymanagement.dtos.request.CreateBookRequest;
 import com.inayat.librarymanagement.dtos.request.UpdateBookRequest;
 import com.inayat.librarymanagement.dtos.response.ApiResponse;
 import com.inayat.librarymanagement.dtos.response.BookDto;
+import com.inayat.librarymanagement.dtos.response.PagedResponse;
 import com.inayat.librarymanagement.entities.Book;
 import com.inayat.librarymanagement.exceptions.BookNotFoundException;
 import com.inayat.librarymanagement.mappers.BookMapper;
+import com.inayat.librarymanagement.mappers.PageMapper;
 import com.inayat.librarymanagement.repositories.BookRepository;
 import com.inayat.librarymanagement.specification.BookSpec;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +19,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Set;
 
 @Service
@@ -34,12 +35,12 @@ public class BookService {
 
         var savedBook = bookRepository.save(book);
 
-        var data = bookMapper.toBookRecord(savedBook);
+        var data = bookMapper.toDto(savedBook);
 
-        return new ApiResponse<>(true, "Books added to library successfully.", data);
+        return new ApiResponse<>(true, "Book added to library successfully.", data);
     }
 
-    public ApiResponse<List<BookDto>> getAllBooks(int page, int size, BookFilterDto filter, String sortBy) {
+    public ApiResponse<PagedResponse<BookDto>> getAllBooks(int page, int size, BookFilterDto filter, String sortBy) {
         if (!Set.of("title", "author").contains(sortBy)) {
             sortBy = "createdAt";
         }
@@ -58,11 +59,9 @@ public class BookService {
 
         var books = bookRepository.findAll(spec, pageRequest);
 
-        var bookRecords = books.stream()
-                .map(bookMapper::toBookRecord)
-                .toList();
+        var pagedResponse = PageMapper.mapper(books.map(bookMapper::toDto));
 
-        return new ApiResponse<>(true, "Fetched all books successfully.", bookRecords);
+        return new ApiResponse<>(true, "Fetched all books successfully.", pagedResponse);
     }
 
     public ApiResponse<BookDto> getBookById(Long id) {
@@ -71,7 +70,7 @@ public class BookService {
         return new ApiResponse<>(
                 true,
                 "Book found successfully.",
-                bookMapper.toBookRecord(book));
+                bookMapper.toDto(book));
     }
 
     @Transactional
@@ -94,7 +93,7 @@ public class BookService {
         return new ApiResponse<>(
                 true,
                 "Book updated successfully.",
-                bookMapper.toBookRecord(savedBook)
+                bookMapper.toDto(savedBook)
         );
     }
 

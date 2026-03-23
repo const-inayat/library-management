@@ -1,9 +1,12 @@
 package com.inayat.librarymanagement.repositories;
 
+import com.inayat.librarymanagement.entities.Book;
 import com.inayat.librarymanagement.entities.BookLoan;
+import com.inayat.librarymanagement.entities.Member;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSpecificationExecutor<BookLoan> {
 
+    boolean existsByBookAndMemberAndReturnedDateIsNull(Book bookId, Member memberId);
 }

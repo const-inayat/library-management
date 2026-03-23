@@ -2,6 +2,7 @@ package com.inayat.librarymanagement.dtos.response;
 
 import com.inayat.librarymanagement.entities.Status;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 public record LoansDto (
@@ -9,7 +10,7 @@ public record LoansDto (
         Long bookId,
         Long memberId,
         LocalDateTime borrowDate,
-        LocalDateTime dueDate,
+        LocalDate dueDate,
         LocalDateTime returnedDate,
         Status status
 ) {

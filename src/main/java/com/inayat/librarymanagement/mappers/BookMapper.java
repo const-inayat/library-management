@@ -9,7 +9,7 @@ import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = "spring")
 public interface BookMapper {
-    BookDto toBookRecord(Book book);
+    BookDto toDto(Book book);
     Book toBook(CreateBookRequest request);
     void updateBook(UpdateBookRequest request, @MappingTarget Book book);
 }
