@@ -13,10 +13,10 @@ import com.inayat.librarymanagement.repositories.BookLoanRepository;
 import com.inayat.librarymanagement.repositories.BookRepository;
 import com.inayat.librarymanagement.repositories.MemberRepository;
 import com.inayat.librarymanagement.specification.LoanSpec;
+import com.inayat.librarymanagement.specification.SpecificationBuilder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -92,19 +92,14 @@ public class BookLoanService {
 
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(sort));
 
-        Specification<BookLoan> specs = Specification.where((root, cq, cb) -> cb.conjunction());
+        var specsBuilder = new SpecificationBuilder<BookLoan>();
 
-        if (loanFilter.status() != null)
-            specs = specs.and(LoanSpec.hasStatus(loanFilter.status()));
+        specsBuilder.addIfTrue(loanFilter.overdue(), LoanSpec.isOverDue());
+        specsBuilder.addIfNotNull(loanFilter.status(), LoanSpec::hasStatus);
+        specsBuilder.addIfNotNull(loanFilter.dueDate(), LoanSpec::hasDueDate);
+        specsBuilder.addIfNotNull(loanFilter.memberId(), LoanSpec::hasMemberId);
 
-        if (loanFilter.memberId() != null)
-            specs = specs.and(LoanSpec.hasMemberId(loanFilter.memberId()));
-
-        if(loanFilter.dueDate() != null)
-            specs = specs.and(LoanSpec.hasDueDate(loanFilter.dueDate()));
-
-        if(Boolean.TRUE.equals(loanFilter.overdue()))
-            specs = specs.and(LoanSpec.isOverDue());
+        var specs = specsBuilder.build();
 
         var loans = loanRepository.findAll(specs, pageRequest);
 
