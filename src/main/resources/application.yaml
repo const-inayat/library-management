@@ -5,3 +5,5 @@ spring:
     url: jdbc:mysql://localhost:3306/library?createDatabaseIfNotExist=true
     username: root
     password: Inu.Champ04-DB
+  jpa:
+    show-sql: true
