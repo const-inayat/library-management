@@ -6,9 +6,9 @@ import com.inayat.librarymanagement.entities.Member;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.data.jpa.repository.EntityGraph;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.*;
+
+import java.time.LocalDate;
 
 public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSpecificationExecutor<BookLoan> {
 
@@ -16,4 +16,13 @@ public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSp
 
     @EntityGraph(attributePaths = {"book", "member"})
     Page<BookLoan> findAll(Specification<BookLoan> spec, Pageable pageable);
+
+    @Modifying
+    @Query("""
+        UPDATE BookLoan bl
+        SET bl.status = 'OVERDUE'
+        WHERE bl.dueDate < :today
+        AND bl.status = 'BORROWED'
+       """)
+    int markLoansAsOverdue(LocalDate today);
 }
