@@ -36,6 +36,9 @@ public class BookLoan {
     @Column(name = "returned_date")
     private LocalDateTime returnedDate;
 
+    @Column(name = "fine_amount")
+    private double fineAmount;
+
     @Column(name = "status")
     @Enumerated(EnumType.STRING)
     private Status status;

@@ -15,6 +15,7 @@ import com.inayat.librarymanagement.repositories.MemberRepository;
 import com.inayat.librarymanagement.specification.LoanSpec;
 import com.inayat.librarymanagement.specification.SpecificationBuilder;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.chrono.ChronoLocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
 @Service
@@ -30,6 +33,9 @@ public class BookLoanService {
     private final BookRepository bookRepository;
     private final MemberRepository memberRepository;
     private final BookLoanRepository loanRepository;
+
+    @Value("${library.fine-per-day}")
+    private int finePerDay;
 
     @Transactional
     public ApiResponse<BorrowResponse> borrow(Long bookId, Long memberId) {
@@ -63,26 +69,45 @@ public class BookLoanService {
     }
 
     @Transactional
-    public ApiResponse<ReturnResponse> returnBook(Long loanId){
-        var  loan = loanRepository.findById(loanId).orElseThrow(LoanNotFoundException::new);
+    public ApiResponse<ReturnResponse> returnBook(Long loanId) {
+
+        var loan = loanRepository.findById(loanId)
+                .orElseThrow(LoanNotFoundException::new);
 
         if (loan.getReturnedDate() != null)
             throw new IllegalStateException("Book already returned");
 
-       var book = loan.getBook();
-       book.setAvailableCopies(book.getAvailableCopies() + 1);
+        var book = loan.getBook();
+        book.setAvailableCopies(book.getAvailableCopies() + 1);
 
-       loan.setReturnedDate(LocalDateTime.now());
-       loan.setStatus(Status.RETURNED);
-       loanRepository.save(loan);
+        var now = LocalDateTime.now();
+        loan.setReturnedDate(now);
 
-       var returnResponse = new ReturnResponse(
-               loanId,
-               loan.getReturnedDate(),
-               book.getAvailableCopies()
-       );
+        boolean isOverdue = loan.getDueDate().isBefore(now.toLocalDate());
 
-       return new ApiResponse<>(true, "Booked returned successfully", returnResponse);
+        if (isOverdue) {
+            var daysLate = ChronoUnit.DAYS.between(
+                    loan.getDueDate(),
+                    now.toLocalDate()
+            );
+            loan.setFineAmount(finePerDay * Math.max(0, daysLate));
+        } else {
+            loan.setFineAmount(0);
+        }
+
+        loan.setStatus(Status.RETURNED);
+
+        var returnResponse = new ReturnResponse(
+                loanId,
+                loan.getReturnedDate(),
+                book.getAvailableCopies()
+        );
+
+        return new ApiResponse<>(
+                true,
+                "Book returned successfully. Fine: " + loan.getFineAmount(),
+                returnResponse
+        );
     }
 
     public ApiResponse<PagedResponse<LoansDto>> getAllLoans(int page, int size, LoanFilter loanFilter, String  sort) {

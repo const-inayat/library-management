@@ -7,3 +7,5 @@ spring:
     password: Inu.Champ04-DB
   jpa:
     show-sql: true
+library:
+  fine-per-day: 10

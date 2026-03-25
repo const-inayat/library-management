@@ -35,6 +35,7 @@ CREATE TABLE book_loans
     borrow_date TIMESTAMP NOT NULL,
     due_date DATE NOT NULL,
     returned_date TIMESTAMP NULL,
+    fine_amount DECIMAL(5,2) DEFAULT 0,
     status VARCHAR(50) NOT NULL,
 
     CONSTRAINT fk_loans_books
