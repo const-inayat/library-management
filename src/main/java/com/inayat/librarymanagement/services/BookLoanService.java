@@ -23,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.chrono.ChronoLocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
@@ -47,14 +46,14 @@ public class BookLoanService {
             throw new IllegalStateException("Member is inactive.");
 
         if (loanRepository.existsByBookAndMemberAndReturnedDateIsNull(book, member)) {
-            throw new IllegalStateException("You already borrowed this book. Please return the book to borrow again.");
+            throw new IllegalStateException("You already borrowed this book, can not loan another.");
         }
 
         if (book.getAvailableCopies() <= 0){
             throw new IllegalStateException("No copies available at the moment.");
         }
 
-        book.setAvailableCopies(book.getAvailableCopies() - 1);
+        bookRepository.decrementAvailableCopies(bookId);
 
         var loan = new BookLoan();
         loan.setBook(book);
@@ -63,7 +62,7 @@ public class BookLoanService {
         loan.setStatus(Status.BORROWED);
         loanRepository.save(loan);
 
-        var borrowResponse = new BorrowResponse(loan.getId(), loan.getDueDate(), book.getAvailableCopies());
+        var borrowResponse = new BorrowResponse(loan.getId(), loan.getDueDate(), book.getAvailableCopies() - 1);
 
         return new ApiResponse<>(true, "Book Loan Successful", borrowResponse);
     }
@@ -71,18 +70,14 @@ public class BookLoanService {
     @Transactional
     public ApiResponse<ReturnResponse> returnBook(Long loanId) {
 
-        var loan = loanRepository.findById(loanId)
+        var loan = loanRepository.findByIdForUpdate(loanId)
                 .orElseThrow(LoanNotFoundException::new);
 
         if (loan.getReturnedDate() != null)
             throw new IllegalStateException("Book already returned");
 
-        var book = loan.getBook();
-        book.setAvailableCopies(book.getAvailableCopies() + 1);
 
         var now = LocalDateTime.now();
-        loan.setReturnedDate(now);
-
         boolean isOverdue = loan.getDueDate().isBefore(now.toLocalDate());
 
         if (isOverdue) {
@@ -95,12 +90,15 @@ public class BookLoanService {
             loan.setFineAmount(0);
         }
 
+        loan.setReturnedDate(now);
         loan.setStatus(Status.RETURNED);
+
+        bookRepository.incrementAvailableCopies(loan.getBook().getId());
 
         var returnResponse = new ReturnResponse(
                 loanId,
                 loan.getReturnedDate(),
-                book.getAvailableCopies()
+                loan.getBook().getAvailableCopies() + 1
         );
 
         return new ApiResponse<>(
